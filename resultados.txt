@@ -1,0 +1,16 @@
+$ python app.py
+Login fictício aprovado: True
+$ python -m unittest -v test_app
+test_campos_vazios (test_app.Login.test_campos_vazios) ... ok
+test_consulta_separa_parametros (test_app.Login.test_consulta_separa_parametros) ... ok
+test_conta_ausente (test_app.Login.test_conta_ausente) ... ok
+test_nome_com_apostrofo (test_app.Login.test_nome_com_apostrofo) ... ok
+test_senha_errada (test_app.Login.test_senha_errada) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.468s
+
+OK
+Verificação local do contexto do Hermes 0.19.0
+Referência à skill encontrada no contexto do projeto.
+Links locais dos dois guias conferidos.
