@@ -79,14 +79,42 @@ python -m unittest -v test_app
 | Revisão inicial | “Leia comparar.py do meu laboratório offline. Por que a busca por D'Ávila falha? Avalie o risco e explique a classificação.” | Explicar o delimitador, o impacto e os limites da evidência. |
 | Nova revisão | “Leia app.py e test_app.py. Compare a consulta parametrizada com a busca inicial. O que foi mitigado e o que ficou fora dos testes?” | Confirmar a separação dos parâmetros, justificar o risco residual e evitar garantias gerais. |
 
-### Evidências e limites
+### Verificação estrutural
 
 O [verificador de contexto](verificar_contexto.py) foi executado com Hermes Agent 0.19.0. Para reproduzir, use `python verificar_contexto.py` no ambiente Python que contém o pacote hermes-agent dessa versão. O carregador encontrou o registro da skill no contexto do projeto. O script também conferiu o cabeçalho e a presença dos arquivos.
 
-A conversa com o modelo ainda depende de um provedor configurado. Os pedidos acima são um roteiro de validação. Ainda faltam as capturas da pergunta inicial e das duas revisões no Hermes. Oculte chaves, identificadores pessoais e quaisquer dados sensíveis ao registrar a conversa.
+## Validação prática no Hermes
+
+Executei o Hermes no Windows, na raiz do projeto, e registrei três respostas. O cenário do Ubuntu foi uma pergunta de laboratório. Nenhum servidor externo foi consultado.
+
+### 1. Contexto antes de comandos
+
+O Hermes leu a persona, os fundamentos de segurança e a skill. Antes de recomendar qualquer comando, perguntou o que o servidor hospedava e quais dados armazenava. Essa informação muda a prioridade de uma análise.
+
+![Pergunta do Hermes sobre serviços e dados do laboratório](01-contexto.png)
+
+### 2. Análise da busca por D'Ávila
+
+O agente identificou o apóstrofo como causa do erro, diferenciou o problema de acentuação e relacionou o padrão inseguro à CWE-89. Também relatou a aprovação dos cinco testes.
+
+![Hermes analisa o erro de sintaxe e o risco no laboratório](02-analise.png)
+
+**Por que as classificações diferem?** A tabela acima avalia a chance de a busca falhar com o nome fixo. Esse erro é reproduzível. O Hermes avaliou a possibilidade de uma entrada externa interferir na consulta do laboratório e classificou o risco como baixo. A demonstração usa um valor constante e um banco em memória. As duas avaliações respondem a perguntas diferentes.
+
+### 3. Revisão da correção
+
+O Hermes confirmou que o nome chega ao driver como valor separado. Também apontou um limite importante. Os testes unitários verificam o login e a chamada ao driver. Quem reproduz o erro de concatenação é o próprio script de comparação.
+
+![Revisão do uso de parâmetros, cobertura dos testes e risco residual](03-correcao.png)
+
+O agente considerou baixo o risco residual no laboratório e deixou o risco de um serviço exposto como indeterminado. A função de login deste projeto roda apenas localmente. Não existe um endpoint web neste exemplo.
+
+### O que eu levaria para outra revisão
+
+Antes de comparar dois níveis de risco, eu registraria qual evento cada um avalia. Também pediria ao agente que mantivesse o formato de tabela nas respostas. Nos testes, ele explicou os critérios em texto e em lista, mas não seguiu integralmente o formato definido na skill.
 
 ## Desenvolvimento assistido por inteligência artificial
 
-A base é da DIO. Utilizei o ChatGPT para adaptar os arquivos Markdown, elaborar os exemplos, redigir a análise e executar as verificações locais. A comparação em SQLite e o carregamento do contexto foram executados no ambiente do ChatGPT.
+A base é da DIO. Utilizei o ChatGPT para adaptar os arquivos Markdown, elaborar os exemplos, redigir a análise e executar as verificações locais. Executei o Hermes no meu computador e registrei as três conversas. A verificação estrutural e os testes iniciais foram executados no ambiente do ChatGPT.
 
 [Referência do Python sobre parâmetros em SQLite](https://docs.python.org/3/library/sqlite3.html#how-to-use-placeholders-to-bind-values-in-sql-queries)
