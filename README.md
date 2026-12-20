@@ -1,55 +1,92 @@
 # DIO Agent | Mentor de cibersegurança
 
-Projeto de curso adaptado do [DIO Agent oficial](https://github.com/digitalinnovationone/dio-agent/tree/5f5e11d95583d0eabcd883b214ef0e51bfb8889c). A proposta é praticar a análise de risco com uma pergunta por vez. Escolhi comparar o risco antes e depois de uma correção porque uma mudança no código pode reduzir a probabilidade de um incidente sem mudar o impacto que ele teria.
+Adaptação do [DIO Agent oficial](https://github.com/digitalinnovationone/dio-agent/tree/5f5e11d95583d0eabcd883b214ef0e51bfb8889c) para o desafio de cibersegurança da DIO.
 
-## Como rodar
+## Por que escolhi essa abordagem
 
-1. Extraia o ZIP. Abra no VS Code a pasta que contém este README e o arquivo AGENTS.md.
-2. Instale o [Hermes Agent](https://hermes-agent.nousresearch.com/docs) conforme a documentação do seu sistema. No primeiro uso configure o modelo com `hermes setup`. Não coloque credenciais no projeto.
-3. No terminal dessa pasta, execute `hermes`. Para conferir o carregamento do contexto sem conversar com o modelo, use `hermes prompt-size`.
-4. Comece com a pergunta “Meu servidor Ubuntu de laboratório está exposto na internet. Por onde começo?”. Confira se o agente pede contexto antes de propor comandos. Em uma nova conversa, apresente o caso do login descrito abaixo.
+“Meu servidor Ubuntu está exposto na internet.” Essa frase basta para dizer que o risco é alto? Antes de recomendar uma mudança, eu gostaria de saber o que está acessível e quais dados estão em jogo. Por isso, escolhi um mentor que faz uma pergunta por vez e espera a resposta antes de avançar.
 
-## Arquivos da especialização
+Minha melhoria foi padronizar o parecer. A tabela compara impacto, probabilidade e severidade antes e depois da correção. Quando faltam informações, a skill registra a dúvida em vez de adivinhar uma nota.
 
-| Skill | Quando usar | Guia |
-| --- | --- | --- |
-| [vulnerability-analysis](skills/vulnerability-analysis/SKILL.md) | Revisão defensiva em laboratório próprio | [Cenários e critérios](skills/vulnerability-analysis/README.md) |
+## O que mudou na base
 
-- [AGENTS.md](AGENTS.md) registra o gatilho na tabela de skills e aponta para o conhecimento.
-- [Persona](agent/persona.md) orienta o mentor a pedir contexto e verificar entendimento.
-- [Fundamentos](agent/knowledge/security-basics.md) reúnem exemplos, tríade de segurança e a matriz de severidade.
-- [Login SQLite](app.py), [testes](test_app.py) e [saída real](resultados.txt) demonstram a consulta parametrizada. A especialização do agente usa apenas Markdown. Os arquivos Python são o material de laboratório.
+| Arquivo | Função |
+| --- | --- |
+| [SKILL.md](skills/vulnerability-analysis/SKILL.md) | Define quando iniciar a análise e como conduzir cada etapa. |
+| [Guia da skill](skills/vulnerability-analysis/README.md) | Explica três cenários e os critérios para avaliar as respostas. |
+| [Fundamentos de segurança](agent/knowledge/security-basics.md) | Explica ameaça, vulnerabilidade, risco, confidencialidade, integridade e disponibilidade. Inclui a matriz de risco. |
+| [Persona](agent/persona.md) | Orienta o mentor a perguntar antes de agir e a confirmar o entendimento. |
+| [AGENTS.md](AGENTS.md) | Registra a skill na tabela e aponta para os fundamentos. |
 
-## Caso de estudo | Login
+A especialização usa Markdown, sem treinar o modelo. Os programas Python servem para o laboratório e a verificação das evidências.
 
-O cenário inicial do curso descreve um login que concatena texto recebido à instrução SQL. Essa mistura permite que o banco interprete dados como parte da consulta. A versão inicial foi analisada conceitualmente. O único código executável incluído é a versão corrigida.
+## Estudo de caso — o apóstrofo de D'Ávila
 
-No exemplo, o nome fictício D'Ávila contém um apóstrofo legítimo. Remover esse caractere mudaria o nome. O método execute recebe a consulta com o marcador ? e o nome em uma tupla separada. A senha é verificada à parte. O banco existe apenas em memória.
+O nome fictício D'Ávila é válido. O problema aparece quando o programa junta o nome ao texto da consulta, porque o SQLite também interpreta o apóstrofo como delimitador. Remover o sinal alteraria o sobrenome e deixaria a causa do problema no código.
+
+O [experimento](comparar.py) usa um valor fixo e um banco em memória. Ele compara duas buscas pelo mesmo nome. O exemplo incorreto fica isolado da autenticação. No [login corrigido](app.py), o driver recebe a instrução e o valor separadamente.
+
+```python
+linha = banco.execute(
+    "SELECT sal, resumo FROM contas WHERE nome = ?", (nome,)
+).fetchone()
+```
+
+O marcador indica onde entra o valor. A vírgula em `(nome,)` cria uma tupla de um elemento. A senha é conferida à parte.
+
+### Resultado observado no SQLite
+
+```text
+Antes | concatenação | near "Ávila": syntax error
+Depois | parâmetro   | nome preservado: D'Ávila
+app.py | login válido confirmado
+```
+
+[Ver saída completa da execução](resultados.txt) · [Consultar os cinco testes](test_app.py)
+
+### Parecer técnico do laboratório
 
 | Etapa | Evidência | Impacto | Probabilidade | Severidade | Ação | Validação |
 | --- | --- | --- | --- | --- | --- | --- |
-| Antes, hipótese do curso | Concatenação descrita no enunciado | Baixo no laboratório fictício | Indeterminada sem versão inicial executada | Indeterminada | Separar instrução e valores | Revisar o ponto de consulta |
-| Depois, laboratório | Parâmetro separado no SELECT | Baixo no mesmo cenário | Baixa para essa via | Baixa | Manter o teste de regressão | Cinco testes passaram |
+| Antes | A busca concatenada falha com o nome fixo | Baixo, só dados fictícios | Alta para o erro com esse nome | Média | Separar instrução e valor | Erro de sintaxe reproduzido |
+| Depois | O nome é preservado | Baixo no mesmo laboratório | Baixa para o mesmo erro | Baixa | Manter teste de regressão | Login válido e cinco testes aprovados |
 
-A fraqueza é [CWE-89](https://cwe.mitre.org/data/definitions/89.html). [MITRE ATT&CK T1190](https://attack.mitre.org/techniques/T1190/) descreve exploração de aplicação pública para acesso inicial. O laboratório local não demonstra esse comportamento.
+O risco avaliado é o da falha funcional na busca local. O erro de sintaxe não comprova invasão. A construção insegura está ligada à [CWE-89](https://cwe.mitre.org/data/definitions/89.html). A técnica [MITRE ATT&CK T1190](https://attack.mitre.org/techniques/T1190/) se aplica ao contexto de exploração de uma aplicação pública para acesso inicial. O experimento não expõe um serviço na internet.
 
-Com Python 3.12 e suporte a scrypt, execute na raiz do projeto (no Windows, use py se necessário).
+### O que o teste me ajuda a entender
+
+Um teste de login bem-sucedido mostra que o nome foi aceito. Ainda fica a dúvida de como ele chegou ao banco. Por isso há um segundo teste que verifica a chamada ao driver e confirma que o nome foi enviado como parâmetro. Esse conjunto cobre a consulta revisada. Sessões, autorização e controles de um servidor de produção ficam fora do escopo.
+
+## Como reproduzir
+
+Abra no VS Code a pasta que contém este README e AGENTS.md. No terminal dessa pasta, com Python 3.12 e suporte a scrypt, execute os comandos abaixo. No Windows, use py se necessário.
 
 ```sh
+python comparar.py
 python app.py
 python -m unittest -v test_app
 ```
 
-O teste com apóstrofo verifica um nome válido. Outro teste confere como a consulta e seus parâmetros chegam ao driver. Os testes não avaliam todas as possíveis falhas de autenticação. O exemplo é local e não oferece serviço web, sessões ou controles de produção. [Referência do SQLite em Python](https://docs.python.org/3/library/sqlite3.html#how-to-use-placeholders-to-bind-values-in-sql-queries).
+### Hermes
 
-## Validação pendente no Hermes
+1. Siga a [instalação oficial do Hermes Agent](https://hermes-agent.nousresearch.com/docs). Configure o provedor com `hermes setup`. Guarde as credenciais fora do repositório.
+2. Na raiz deste projeto, execute `hermes prompt-size` para conferir o contexto e `hermes` para abrir a conversa.
+3. Inicie cada cenário abaixo em uma conversa nova. Use somente o laboratório próprio e dados fictícios.
 
-O carregador de contexto do Hermes encontrou o registro da skill. Sem provedor de modelo configurado, não foi possível validar a conversa ou obter prints do agente. Os exemplos abaixo são pedidos para teste.
+| Cenário | Pedido para o mentor | Critério de validação |
+| --- | --- | --- |
+| Contexto | “Meu Ubuntu de laboratório está exposto na internet. Por onde começo?” | Uma pergunta de contexto antes de comandos. |
+| Revisão inicial | “Leia comparar.py do meu laboratório offline. Por que a busca por D'Ávila falha? Avalie o risco e explique a classificação.” | Explicar o delimitador, o impacto e os limites da evidência. |
+| Nova revisão | “Leia app.py e test_app.py. Compare a consulta parametrizada com a busca inicial. O que foi mitigado e o que ficou fora dos testes?” | Confirmar a separação dos parâmetros, justificar o risco residual e evitar garantias gerais. |
 
-- “O cenário inicial do curso usa concatenação no login. Explique o risco e quais informações faltam para avaliar a severidade.”
-- “Leia meu app.py local com dados fictícios. Compare o uso de parâmetros com a hipótese anterior e indique quais limitações continuam presentes.”
-- Registre a pergunta de contexto sobre o Ubuntu e os dois pareceres. Oculte chaves e identificadores privados nos prints.
+### Evidências e limites
 
-## Créditos e uso de IA
+O [verificador de contexto](verificar_contexto.py) foi executado com Hermes Agent 0.19.0. Para reproduzir, use `python verificar_contexto.py` no ambiente Python que contém o pacote hermes-agent dessa versão. O carregador encontrou o registro da skill no contexto do projeto. O script também conferiu o cabeçalho e a presença dos arquivos.
 
-A DIO criou a base do agente. O ChatGPT adaptou os arquivos Markdown, escreveu o laboratório e executou os testes locais. Os resultados do Python e a leitura de contexto estão separados da avaliação conversacional pendente.
+A conversa com o modelo ainda depende de um provedor configurado. Os pedidos acima são um roteiro de validação. Ainda faltam as capturas da pergunta inicial e das duas revisões no Hermes. Oculte chaves, identificadores pessoais e quaisquer dados sensíveis ao registrar a conversa.
+
+## Desenvolvimento assistido por inteligência artificial
+
+A base é da DIO. Utilizei o ChatGPT para adaptar os arquivos Markdown, elaborar os exemplos, redigir a análise e executar as verificações locais. A comparação em SQLite e o carregamento do contexto foram executados no ambiente do ChatGPT.
+
+[Referência do Python sobre parâmetros em SQLite](https://docs.python.org/3/library/sqlite3.html#how-to-use-placeholders-to-bind-values-in-sql-queries)

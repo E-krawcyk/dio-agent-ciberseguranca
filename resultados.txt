@@ -1,3 +1,7 @@
+$ python comparar.py
+Antes | concatenação | near "Ávila": syntax error
+Depois | parâmetro   | nome preservado: D'Ávila
+app.py | login válido confirmado
 $ python app.py
 Login fictício aprovado: True
 $ python -m unittest -v test_app
@@ -8,9 +12,14 @@ test_nome_com_apostrofo (test_app.Login.test_nome_com_apostrofo) ... ok
 test_senha_errada (test_app.Login.test_senha_errada) ... ok
 
 ----------------------------------------------------------------------
-Ran 5 tests in 0.468s
+Ran 5 tests in 0.426s
 
 OK
-Verificação local do contexto do Hermes 0.19.0
-Referência à skill encontrada no contexto do projeto.
-Links locais dos dois guias conferidos.
+$ python verificar_contexto.py
+Hermes Agent 0.19.0
+Registro lido no contexto de AGENTS.md: skills/vulnerability-analysis/SKILL.md
+Arquivo verificado: skills/vulnerability-analysis/SKILL.md
+Arquivo verificado: agent/knowledge/security-basics.md
+Arquivo verificado: agent/persona.md
+Arquivo verificado: skills/vulnerability-analysis/README.md
+Verificação estrutural concluída. Nenhum modelo foi consultado.
